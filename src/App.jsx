@@ -21,7 +21,7 @@ function App() {
       )
       setResults(filtered)
     } catch (error) {
-      console.error('Something went wrong:', error)
+      console.error('Failed to fetch food products:', error)
       setResults([])
     } finally {
       setLoading(false)
