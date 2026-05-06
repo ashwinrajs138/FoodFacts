@@ -21,12 +21,18 @@ function useFoodSearch() {
       })
 
       const filtered = response.data.products.filter(
-        // your filter logic from Part 1 here
+        (product) => product.product_name && product.nutriments
       )
 
       setResults(filtered)
     } catch (err) {
-      setError('Something went wrong. Please try again.')
+      if (err.response) {
+        setError(`Server error: ${err.response.status}. Please try again.`)
+      } else if (err.request) {
+        setError('Network error. Check your connection and try again.')
+      } else {
+        setError('Something went wrong. Please try again.')
+      }
       setResults([])
     } finally {
       setLoading(false)
