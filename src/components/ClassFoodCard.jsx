@@ -13,7 +13,7 @@ class ClassFoodCard extends Component {
 
   // equivalent of useEffect with [] — runs once after mount
   componentDidMount() {
-    console.log('ClassFoodCard mounted:', this.props.product.product_name)
+    console.log('ClassFoodCard mounted:', this.props.product?.product_name)
   }
 
   // equivalent of useEffect cleanup — runs before unmount
@@ -23,13 +23,13 @@ class ClassFoodCard extends Component {
 
   // equivalent of useEffect with dependencies — runs on updates
   componentDidUpdate(prevProps) {
-    if (prevProps.product.id !== this.props.product.id) {
+    if (prevProps.product?.id !== this.props.product?.id) {
       console.log('Product changed')
     }
   }
 
   toggleExpand = () => {
-    this.setState({ expanded: !this.state.expanded })
+    this.setState((prevState) => ({ expanded: !prevState.expanded }))
   }
 
   render() {
@@ -40,11 +40,11 @@ class ClassFoodCard extends Component {
       <Card onClick={this.toggleExpand}>
         <CardContent>
           <Typography variant="h6">
-            {product.product_name || 'Unknown'}
+            {product?.product_name || 'Unknown'}
           </Typography>
           {expanded && (
             <Typography variant="body2" color="text.secondary">
-              {product.brands || 'Unknown Brand'}
+              {product?.brands || 'Unknown Brand'}
             </Typography>
           )}
         </CardContent>
