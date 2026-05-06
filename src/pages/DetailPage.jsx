@@ -1,29 +1,49 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import axios from 'axios'
+import { useSelector, useDispatch } from 'react-redux'
+import { addItem, removeItem } from '../store/savedSlice'
 
-function DetailPage({ saved = [], dispatch }) {
-  const { barcode } = useParams()
+import Container from '@mui/material/Container'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
+import Paper from '@mui/material/Paper'
+import CircularProgress from '@mui/material/CircularProgress'
+import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd'
+import BookmarkRemoveIcon from '@mui/icons-material/BookmarkRemove'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import NutritionRow from '../components/NutritionRow'
+
+function DetailPage() {
+  const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  
+  const dispatch = useDispatch()
+  const savedItems = useSelector(state => state.saved.items)
 
-  const [product, setProduct] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [product, setProduct] = useState(location.state?.product || null)
+  const [loading, setLoading] = useState(!product)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    let cancelled = false
+    if (product && product.id === id) {
+      return
+    }
 
+    let cancelled = false
     const fetchProduct = async () => {
       setLoading(true)
       setError(null)
       try {
         const response = await axios.get(
-          `https://world.openfoodfacts.org/api/v0/product/${barcode}.json`
+          `https://world.openfoodfacts.org/api/v0/product/${id}.json`
         )
         if (!cancelled) {
           const p = response.data.product
           if (p) {
-            setProduct(p)
+            setProduct({ ...p, id: p.code || p.id })
           } else {
             setError('Product not found in the database.')
           }
@@ -31,11 +51,7 @@ function DetailPage({ saved = [], dispatch }) {
         }
       } catch (err) {
         if (!cancelled) {
-          if (err.request) {
-            setError('Network error. Check your connection and try again.')
-          } else {
-            setError('Could not load product details.')
-          }
+          setError('Could not load product details.')
           setLoading(false)
         }
       }
@@ -46,116 +62,115 @@ function DetailPage({ saved = [], dispatch }) {
     return () => {
       cancelled = true
     }
-  }, [barcode])
+  }, [id, product])
 
-  const isSaved = saved.some((p) => p.code === barcode)
+  const isSaved = savedItems.some(p => p.id === product?.id)
 
   const handleSaveToggle = () => {
     if (isSaved) {
-      dispatch({ type: 'REMOVE', code: barcode })
+      dispatch(removeItem(product.id))
     } else {
-      dispatch({ type: 'ADD', product })
+      dispatch(addItem(product))
     }
   }
 
   if (loading) {
     return (
-      <div className="page detail-loading">
-        <div className="spinner" />
-        <p>Loading product details...</p>
-      </div>
+      <Container sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
+        <CircularProgress />
+      </Container>
     )
   }
 
   if (error) {
     return (
-      <div className="page">
-        <button className="btn-back" onClick={() => navigate(-1)}>← Back</button>
-        <div className="error-message"><span>⚠️</span><p>{error}</p></div>
-      </div>
+      <Container sx={{ py: 4 }}>
+        <Typography color="error" gutterBottom>{error}</Typography>
+        <Button onClick={() => navigate(-1)} startIcon={<ArrowBackIcon />}>
+          Back
+        </Button>
+      </Container>
     )
   }
 
-  if (!product) return null
+  if (!product) {
+    return (
+      <Container sx={{ py: 4 }}>
+        <Typography>Product not found.</Typography>
+        <Button onClick={() => navigate('/')} startIcon={<ArrowBackIcon />}>
+          Back to Search
+        </Button>
+      </Container>
+    )
+  }
 
-  const {
-    product_name,
-    brands,
-    image_url,
-    nutriments = {},
-    ingredients_text,
-    quantity,
-    categories,
-  } = product
-
-  const nutrientRows = [
-    { label: 'Energy', value: nutriments['energy-kcal_100g'], unit: 'kcal' },
-    { label: 'Protein', value: nutriments.proteins_100g, unit: 'g' },
-    { label: 'Carbohydrates', value: nutriments.carbohydrates_100g, unit: 'g' },
-    { label: 'Sugars', value: nutriments.sugars_100g, unit: 'g' },
-    { label: 'Fat', value: nutriments.fat_100g, unit: 'g' },
-    { label: 'Saturated Fat', value: nutriments['saturated-fat_100g'], unit: 'g' },
-    { label: 'Fiber', value: nutriments.fiber_100g, unit: 'g' },
-    { label: 'Salt', value: nutriments.salt_100g, unit: 'g' },
-    { label: 'Sodium', value: nutriments.sodium_100g, unit: 'g' },
-  ].filter((row) => row.value != null)
+  const { product_name, brands, image_url, nutriments, ingredients_text } = product
 
   return (
-    <div className="page detail-page">
-      <button className="btn-back" onClick={() => navigate(-1)}>← Back</button>
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      <Button
+        startIcon={<ArrowBackIcon />}
+        onClick={() => navigate(-1)}
+        sx={{ mb: 3 }}
+      >
+        Back
+      </Button>
 
-      <div className="detail-header">
-        {image_url && (
-          <div className="detail-image-wrap">
-            <img src={image_url} alt={product_name} className="detail-image" />
-          </div>
-        )}
-        <div className="detail-info">
-          <h2 className="detail-name">{product_name || 'Unknown Product'}</h2>
-          {brands && <p className="detail-brand">{brands}</p>}
-          {quantity && <p className="detail-meta">📦 {quantity}</p>}
-          {categories && (
-            <p className="detail-meta detail-categories">
-              🏷️ {categories.split(',').slice(0, 3).join(', ')}
-            </p>
+      <Paper sx={{ p: 3 }}>
+        <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', mb: 3 }}>
+          {image_url && (
+            <Box
+              component="img"
+              src={image_url}
+              alt={product_name}
+              sx={{ width: 160, height: 160, objectFit: 'contain' }}
+            />
           )}
-          <button
-            className={`btn-save ${isSaved ? 'btn-save--saved' : ''}`}
-            onClick={handleSaveToggle}
-          >
-            {isSaved ? '★ Remove from Saved' : '☆ Save to My List'}
-          </button>
-        </div>
-      </div>
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h5" gutterBottom>
+              {product_name || 'Unknown Product'}
+            </Typography>
+            <Typography color="text.secondary" gutterBottom>
+              {brands || 'Unknown Brand'}
+            </Typography>
+            <Button
+              variant={isSaved ? 'outlined' : 'contained'}
+              color={isSaved ? 'error' : 'primary'}
+              startIcon={isSaved ? <BookmarkRemoveIcon /> : <BookmarkAddIcon />}
+              onClick={handleSaveToggle}
+              sx={{ mt: 1 }}
+            >
+              {isSaved ? 'Remove from Saved' : 'Save to My List'}
+            </Button>
+          </Box>
+        </Box>
 
-      <div className="nutrition-table">
-        <h3>Nutrition per 100g</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Nutrient</th>
-              <th>Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {nutrientRows.map((row) => (
-              <tr key={row.label}>
-                <td>{row.label}</td>
-                <td>{typeof row.value === 'number' ? row.value.toFixed(1) : row.value} {row.unit}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        <Typography variant="h6" gutterBottom sx={{ mt: 2 }}>
+          Nutrition per 100g
+        </Typography>
 
-      {ingredients_text && (
-        <div className="detail-ingredients">
-          <h3>Ingredients</h3>
-          <p>{ingredients_text}</p>
-        </div>
-      )}
-    </div>
+        <NutritionRow label="Calories" value={nutriments?.['energy-kcal_100g']} unit=" kcal" />
+        <NutritionRow label="Protein" value={nutriments?.proteins_100g} unit="g" />
+        <NutritionRow label="Carbohydrates" value={nutriments?.carbohydrates_100g} unit="g" />
+        <NutritionRow label="Sugars" value={nutriments?.sugars_100g} unit="g" />
+        <NutritionRow label="Fat" value={nutriments?.fat_100g} unit="g" />
+        <NutritionRow label="Saturated Fat" value={nutriments?.['saturated-fat_100g']} unit="g" />
+        <NutritionRow label="Fibre" value={nutriments?.fiber_100g} unit="g" />
+        <NutritionRow label="Salt" value={nutriments?.salt_100g} unit="g" />
+
+        {ingredients_text && (
+          <>
+            <Typography variant="h6" gutterBottom sx={{ mt: 4 }}>
+              Ingredients
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {ingredients_text}
+            </Typography>
+          </>
+        )}
+      </Paper>
+    </Container>
   )
 }
 
-export default DetailPage
+export default DetailPage

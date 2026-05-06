@@ -1,38 +1,49 @@
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import CardMedia from '@mui/material/CardMedia'
+import CardActionArea from '@mui/material/CardActionArea'
+import Typography from '@mui/material/Typography'
+import Chip from '@mui/material/Chip'
 import { useNavigate } from 'react-router-dom'
 
 function FoodCard({ product }) {
   const navigate = useNavigate()
-  const { product_name, brands, nutriments, image_small_url, code } = product
 
   const handleClick = () => {
-    navigate(`/product/${code}`)
+    navigate(`/product/${product.id}`, { state: { product } })
   }
 
   return (
-    <div className="food-card" onClick={handleClick} style={{ cursor: 'pointer' }}>
-      {image_small_url ? (
-        <img src={image_small_url} alt={product_name} />
-      ) : (
-        <div className="food-card-no-img">🍽️</div>
-      )}
-      <h2>{product_name || 'Unknown Product'}</h2>
-      {brands && <p className="brand">{brands}</p>}
-      <div className="nutriments">
-        {nutriments['energy-kcal_100g'] != null && (
-          <p><span>Calories</span><span>{Math.round(nutriments['energy-kcal_100g'])} kcal</span></p>
+    <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <CardActionArea onClick={handleClick} sx={{ flexGrow: 1 }}>
+        {product.image_small_url && (
+          <CardMedia
+            component="img"
+            height="140"
+            image={product.image_small_url}
+            alt={product.product_name}
+            sx={{ objectFit: 'contain', p: 1 }}
+          />
         )}
-        {nutriments.proteins_100g != null && (
-          <p><span>Protein</span><span>{nutriments.proteins_100g.toFixed(1)}g</span></p>
-        )}
-        {nutriments.carbohydrates_100g != null && (
-          <p><span>Carbs</span><span>{nutriments.carbohydrates_100g.toFixed(1)}g</span></p>
-        )}
-        {nutriments.fat_100g != null && (
-          <p><span>Fat</span><span>{nutriments.fat_100g.toFixed(1)}g</span></p>
-        )}
-      </div>
-    </div>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>
+            {product.product_name || 'Unknown Product'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" gutterBottom>
+            {product.brands || 'Unknown Brand'}
+          </Typography>
+          {product.nutriments?.['energy-kcal_100g'] && (
+            <Chip
+              label={`${Math.round(product.nutriments['energy-kcal_100g'])} kcal / 100g`}
+              size="small"
+              color="primary"
+              variant="outlined"
+            />
+          )}
+        </CardContent>
+      </CardActionArea>
+    </Card>
   )
 }
 
-export default FoodCard
+export default FoodCard
